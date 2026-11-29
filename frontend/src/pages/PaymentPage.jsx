@@ -16,13 +16,24 @@ const BANKS = ['HDFC Bank', 'State Bank of India', 'ICICI Bank', 'Axis Bank'];
 const launchConfetti = () =>
   import('canvas-confetti').then((m) => m.default({ particleCount: 100, spread: 70, origin: { y: 0.6 } }));
 
+// Test-mode defaults so a payment is one click: the card is the standard "always succeeds" test card
+const DEFAULT_FORM = { upiId: 'test@upi', cardNumber: '4242 4242 4242 4242', cardExpiry: '12/30', cardCvv: '123', bank: BANKS[0] };
+
+const formatCardNumber = (value) => value.replace(/\D/g, '').slice(0, 19).replace(/(.{4})/g, '$1 ').trim();
+const formatExpiry = (value) => {
+  const digits = value.replace(/\D/g, '').slice(0, 4);
+  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+};
+
 const secondsLeft = (iso) => (iso ? Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000)) : null);
 
 /** Validates the chosen payment method and returns { error, instrument }. The instrument is all the server needs. */
 const buildInstrument = (method, form) => {
   if (method === 'UPI') {
-    if (!/^[\w.-]{2,}@[a-zA-Z]{2,}$/.test(form.upiId.trim())) return { error: 'Enter a valid UPI ID, e.g. name@okaxis.' };
-    return { instrument: form.upiId.trim() };
+    // Test mode keeps UPI simple: a UPI ID (name@bank) or a 10 digit mobile number is enough
+    const id = form.upiId.trim();
+    if (!/^[\w.-]{2,}@[a-zA-Z]{2,}$/.test(id) && !/^\d{10}$/.test(id)) return { error: 'Enter a UPI ID (like name@okaxis) or a 10 digit mobile number.' };
+    return { instrument: id };
   }
   if (method === 'CARD') {
     const digits = form.cardNumber.replace(/\s+/g, '');
@@ -45,7 +56,7 @@ export const PaymentPage = () => {
 
   const [booking, setBooking] = useState(null);
   const [method, setMethod] = useState('UPI');
-  const [form, setForm] = useState({ upiId: '', cardNumber: '', cardExpiry: '', cardCvv: '', bank: BANKS[0] });
+  const [form, setForm] = useState(DEFAULT_FORM);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState(null); // completed payment
@@ -78,7 +89,12 @@ export const PaymentPage = () => {
     return () => clearInterval(timer);
   }, [booking?.holdExpiresAt, result]);
 
-  const setField = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const setField = (e) => {
+    const { name, value } = e.target;
+    const next = name === 'cardNumber' ? formatCardNumber(value) : name === 'cardExpiry' ? formatExpiry(value) : value;
+    setForm((prev) => ({ ...prev, [name]: next }));
+  };
+  const fill = (patch) => { setForm((prev) => ({ ...prev, ...patch })); setError(''); };
   const holdExpired = remaining === 0 || (booking && booking.status !== 'PENDING_PAYMENT' && !result);
 
   const handlePay = async (e) => {
@@ -215,19 +231,28 @@ export const PaymentPage = () => {
 
             {method === 'UPI' && (
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
-                <FormField label="UPI ID" name="upiId" value={form.upiId} onChange={setField} placeholder="name@okaxis" autoComplete="off" required />
-                <p className="text-[11px] text-slate-500">Test tip: a UPI ID containing &quot;fail&quot; is declined.</p>
+                <FormField label="UPI ID or mobile number" name="upiId" value={form.upiId} onChange={setField} placeholder="name@okaxis or 9876543210" autoComplete="off" required />
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                  <span>Test mode:</span>
+                  <button type="button" onClick={() => fill({ upiId: 'test@upi' })} className="font-bold text-emerald-700 hover:underline">Fill a success ID</button>
+                  <button type="button" onClick={() => fill({ upiId: 'fail@upi' })} className="font-bold text-rose-700 hover:underline">Fill a failing ID</button>
+                </div>
               </div>
             )}
 
             {method === 'CARD' && (
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
-                <FormField label="Card number" name="cardNumber" inputMode="numeric" value={form.cardNumber} onChange={setField} placeholder="4242 4242 4242 4242" autoComplete="cc-number" required />
+                <FormField label="Card number" name="cardNumber" inputMode="numeric" value={form.cardNumber} onChange={setField} placeholder="4242 4242 4242 4242" autoComplete="cc-number" maxLength={23} required />
                 <div className="grid grid-cols-2 gap-3">
                   <FormField label="Expiry (MM/YY)" name="cardExpiry" value={form.cardExpiry} onChange={setField} placeholder="12/30" autoComplete="cc-exp" maxLength={5} required />
                   <FormField label="CVV" name="cardCvv" type="password" inputMode="numeric" value={form.cardCvv} onChange={setField} placeholder="123" autoComplete="cc-csc" maxLength={4} required />
                 </div>
-                <p className="text-[11px] text-slate-500">Test tip: use any card number; one ending in 0002 is declined. Only the last four digits are sent.</p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                  <span>Test mode:</span>
+                  <button type="button" onClick={() => fill({ cardNumber: '4242 4242 4242 4242' })} className="font-bold text-emerald-700 hover:underline">Fill the success card</button>
+                  <button type="button" onClick={() => fill({ cardNumber: '4000 0000 0000 0002' })} className="font-bold text-rose-700 hover:underline">Fill a declined card</button>
+                </div>
+                <p className="text-[11px] text-slate-500">Only the last four digits are sent. The CVV never leaves your browser.</p>
               </div>
             )}
 

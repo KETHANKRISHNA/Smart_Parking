@@ -14,3 +14,23 @@ export const CATEGORIES = {
 };
 
 export const categoryOf = (code) => CATEGORIES[code] || CATEGORIES.OTHER;
+
+// Photos bundled with the site (public/facilities). A facility with no photo, or one whose photo URL is broken,
+// shows one of these for its category, so every facility card has a real picture.
+const CATEGORY_PHOTOS = {
+  HOSPITAL: ['apollo-hospital', 'manipal-hospital'],
+  MALL: ['phoenix-mall', 'mall-basement'],
+  RAILWAY_STATION: ['railway-station'],
+  AIRPORT: ['airport-t1', 'airport-t2'],
+  IT_PARK: ['tech-park', 'business-hub'],
+  TOURIST_SPOT: ['india-gate', 'open-air-lot'],
+  COMMERCIAL_HUB: ['business-hub', 'multilevel-garage'],
+  OTHER: ['surface-lot', 'multilevel-garage', 'open-air-lot'],
+};
+
+/** A bundled photo for a category. `seed` (e.g. the facility name) keeps the choice stable per facility. */
+export const fallbackPhoto = (code, seed = '') => {
+  const photos = CATEGORY_PHOTOS[code] || CATEGORY_PHOTOS.OTHER;
+  const hash = [...String(seed)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  return `/facilities/${photos[hash % photos.length]}.jpg`;
+};

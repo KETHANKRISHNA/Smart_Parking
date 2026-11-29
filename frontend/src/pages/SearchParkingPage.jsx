@@ -12,7 +12,7 @@ import { usePageTitle } from '../hooks/usePageTitle';
 // A DivIcon avoids Leaflet's default marker images, which Vite cannot resolve
 const markerIcon = new L.DivIcon({
   className: 'custom-pin',
-  html: `<div style="background-color:#1E3A8A;color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.3)">P</div>`,
+  html: `<div style="background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.3)"><span style="transform:rotate(45deg);font-weight:800;font-size:15px">P</span></div>`,
   iconSize: [34, 34],
   iconAnchor: [17, 34],
   popupAnchor: [0, -30],
@@ -31,11 +31,18 @@ const CATEGORIES = [
 const PRICE_CAP = 200; // slider maximum; at the maximum there is no price limit
 const DEFAULT_CENTER = [12.9716, 77.5946];
 
-const MapRecenter = ({ center }) => {
+// Frames the map: the selected facility when there is one, otherwise every facility in the results.
+// It runs only when the framing really changes (a new selection or different results), never on a re-render, so
+// sorting or typing does not undo the user's own panning and zooming.
+const MapFocus = ({ points, selected }) => {
   const map = useMap();
+  const signature = selected ? `s:${selected[0]},${selected[1]}` : `p:${points.map((p) => p.join(',')).sort().join('|')}`;
   useEffect(() => {
-    if (center) map.setView(center, 13, { animate: true });
-  }, [center, map]);
+    if (selected) map.setView(selected, 15, { animate: true });
+    else if (points.length > 1) map.fitBounds(points, { padding: [48, 48], maxZoom: 14, animate: true });
+    else if (points.length === 1) map.setView(points[0], 14, { animate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, signature]);
   return null;
 };
 
@@ -77,7 +84,9 @@ export const SearchParkingPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryInput]);
 
-  useEffect(() => setQueryInput(urlQuery), [urlQuery]);
+  // Mirror the URL back into the box (back button, reset), but never rewrite what the user is typing:
+  // the URL holds the trimmed text, so a trailing space must not be stripped mid-sentence.
+  useEffect(() => setQueryInput((current) => (current.trim() === urlQuery ? current : urlQuery)), [urlQuery]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -110,7 +119,8 @@ export const SearchParkingPage = () => {
 
   const selected = visible.find((l) => l.id === selectedId) || null;
   const mappable = visible.filter(hasCoordinates);
-  const mapCenter = selected && hasCoordinates(selected) ? [selected.latitude, selected.longitude] : mappable[0] ? [mappable[0].latitude, mappable[0].longitude] : DEFAULT_CENTER;
+  const mapPoints = mappable.map((l) => [l.latitude, l.longitude]);
+  const mapSelected = selected && hasCoordinates(selected) ? [selected.latitude, selected.longitude] : null;
 
   const activeFilters = [city, category, availableOnly, maxPrice < PRICE_CAP].filter(Boolean).length;
 
@@ -264,9 +274,9 @@ export const SearchParkingPage = () => {
 
         {viewMode === 'split' && (
           <div className="lg:col-span-5 h-[580px] lg:h-[720px] lg:sticky lg:top-20 rounded-2xl overflow-hidden border border-slate-200 shadow-md">
-            <MapContainer center={mapCenter} zoom={13} scrollWheelZoom className="w-full h-full">
+            <MapContainer center={mapSelected || mapPoints[0] || DEFAULT_CENTER} zoom={13} scrollWheelZoom className="w-full h-full">
               <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-              <MapRecenter center={mapCenter} />
+              <MapFocus points={mapPoints} selected={mapSelected} />
               {mappable.map((loc) => (
                 <Marker key={loc.id} position={[loc.latitude, loc.longitude]} icon={markerIcon} eventHandlers={{ click: () => setSelectedId(loc.id) }}>
                   <Popup>

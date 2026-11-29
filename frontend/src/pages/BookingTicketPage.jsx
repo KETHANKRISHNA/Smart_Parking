@@ -7,6 +7,7 @@ import { StatusBadge } from '../components/common/StatusBadge';
 import { FormField } from '../components/common/FormField';
 import { formatDateTime, formatTime } from '../utils/datetime';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { useBackdropClose } from '../hooks/useBackdropClose';
 
 const REASONS = ['Change of plans', 'Found alternative parking', 'Booking date/time mistake', 'Vehicle issue'];
 
@@ -20,6 +21,7 @@ export const BookingTicketPage = () => {
   const [cancelling, setCancelling] = useState(false);
   const [showCancel, setShowCancel] = useState(false);
   const [reason, setReason] = useState(REASONS[0]);
+  const backdropProps = useBackdropClose(() => setShowCancel(false));
 
   useEffect(() => {
     api
@@ -208,7 +210,7 @@ export const BookingTicketPage = () => {
       </div>
 
       {showCancel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onClick={() => setShowCancel(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" {...backdropProps}>
           <div role="dialog" aria-modal="true" aria-labelledby="cancel-title" className="bg-white rounded-2xl p-6 max-w-sm w-full space-y-4" onClick={(e) => e.stopPropagation()}>
             <h2 id="cancel-title" className="font-bold text-base text-slate-900">Cancel reservation?</h2>
             <p className="text-xs text-slate-500">

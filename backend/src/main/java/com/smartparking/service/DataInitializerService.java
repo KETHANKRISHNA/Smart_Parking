@@ -60,6 +60,7 @@ public class DataInitializerService implements CommandLineRunner {
     public void run(String... args) {
         if (userRepository.count() > 0) {
             logger.info("Database already seeded. Skipping initial data generation.");
+            backfillFacilityPhotos();
             return;
         }
 
@@ -82,7 +83,7 @@ public class DataInitializerService implements CommandLineRunner {
                 "00:00", "23:59",
                 LocationCategory.HOSPITAL,
                 new BigDecimal("40.00"),
-                "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=800&q=80",
+                "/facilities/apollo-hospital.jpg",
                 manager1
         );
 
@@ -95,7 +96,7 @@ public class DataInitializerService implements CommandLineRunner {
                 "09:00", "23:30",
                 LocationCategory.MALL,
                 new BigDecimal("60.00"),
-                "https://images.unsplash.com/photo-1567449303078-57ad995bd301?auto=format&fit=crop&w=800&q=80",
+                "/facilities/phoenix-mall.jpg",
                 manager1
         );
 
@@ -108,7 +109,7 @@ public class DataInitializerService implements CommandLineRunner {
                 "00:00", "23:59",
                 LocationCategory.RAILWAY_STATION,
                 new BigDecimal("30.00"),
-                "https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=800&q=80",
+                "/facilities/railway-station.jpg",
                 manager1
         );
 
@@ -121,7 +122,7 @@ public class DataInitializerService implements CommandLineRunner {
                 "00:00", "23:59",
                 LocationCategory.AIRPORT,
                 new BigDecimal("100.00"),
-                "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=800&q=80",
+                "/facilities/airport-t1.jpg",
                 manager2
         );
 
@@ -134,7 +135,7 @@ public class DataInitializerService implements CommandLineRunner {
                 "06:00", "22:00",
                 LocationCategory.IT_PARK,
                 new BigDecimal("35.00"),
-                "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
+                "/facilities/tech-park.jpg",
                 manager2
         );
 
@@ -147,7 +148,7 @@ public class DataInitializerService implements CommandLineRunner {
                 "06:00", "20:00",
                 LocationCategory.TOURIST_SPOT,
                 new BigDecimal("25.00"),
-                "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=800&q=80",
+                "/facilities/open-air-lot.jpg",
                 manager1
         );
 
@@ -161,6 +162,40 @@ public class DataInitializerService implements CommandLineRunner {
         seedDemonstrationBookings(loc1, loc2, user1, user2);
 
         logger.info("Demo data seeding completed successfully! Ready to accept reservations.");
+    }
+
+    /**
+     * Older dev databases hold facilities with no photo or with remote stock-photo links that can break.
+     * Point those at the bundled pictures (same rule as the V2 production migration); photos an admin
+     * chose themselves are left alone.
+     */
+    private void backfillFacilityPhotos() {
+        int fixed = 0;
+        for (ParkingLocation loc : locationRepository.findAll()) {
+            String url = loc.getImageUrl();
+            boolean replaceable = url == null || url.isBlank() || url.startsWith("https://images.unsplash.com/");
+            if (replaceable) {
+                loc.setImageUrl(bundledPhoto(loc.getCategory()));
+                locationRepository.save(loc);
+                fixed++;
+            }
+        }
+        if (fixed > 0) {
+            logger.info("Gave {} facilities a bundled photo.", fixed);
+        }
+    }
+
+    private static String bundledPhoto(LocationCategory category) {
+        return switch (category) {
+            case HOSPITAL -> "/facilities/apollo-hospital.jpg";
+            case MALL -> "/facilities/phoenix-mall.jpg";
+            case RAILWAY_STATION -> "/facilities/railway-station.jpg";
+            case AIRPORT -> "/facilities/airport-t1.jpg";
+            case IT_PARK -> "/facilities/tech-park.jpg";
+            case TOURIST_SPOT -> "/facilities/open-air-lot.jpg";
+            case COMMERCIAL_HUB -> "/facilities/business-hub.jpg";
+            default -> "/facilities/surface-lot.jpg";
+        };
     }
 
     private User createUser(String name, String email, String password, String phone, Role role) {

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
+import { useBackdropClose } from '../hooks/useBackdropClose';
 
 const ToastContext = createContext(null);
 
@@ -44,6 +45,8 @@ export const ToastProvider = ({ children }) => {
     [dialog]
   );
 
+  const backdropProps = useBackdropClose(() => settle(false));
+
   useEffect(() => {
     if (!dialog) return undefined;
     confirmButtonRef.current?.focus();
@@ -86,7 +89,7 @@ export const ToastProvider = ({ children }) => {
       </div>
 
       {dialog && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/50" onClick={() => settle(false)}>
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/50" {...backdropProps}>
           <div
             role="alertdialog"
             aria-modal="true"

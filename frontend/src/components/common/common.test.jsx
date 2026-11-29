@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { FacilityImage } from './FacilityImage';
+import { FormField } from './FormField';
 import { BookingStepper } from './BookingStepper';
 import { ScrollToTop } from './ScrollToTop';
 import { categoryOf } from '../../utils/categories';
@@ -13,17 +14,18 @@ describe('FacilityImage', () => {
     expect(screen.getByAltText('Mall parking')).toBeInTheDocument();
   });
 
-  it('falls back to a category panel instead of an empty box when the photo is broken', () => {
+  it('swaps a broken photo for a bundled category photo, then the icon panel as a last resort', () => {
     const { container } = render(<FacilityImage src="https://example.com/gone.jpg" category="AIRPORT" alt="Airport" className="h-10" />);
+    fireEvent.error(screen.getByAltText('Airport'));
+    expect(screen.getByAltText('Airport').getAttribute('src')).toMatch(/^\/facilities\/airport-t[12]\.jpg$/);
     fireEvent.error(screen.getByAltText('Airport'));
     expect(screen.queryByAltText('Airport')).not.toBeInTheDocument();
     expect(container.querySelector('svg')).toBeInTheDocument(); // the category icon
   });
 
-  it('falls back immediately when there is no photo at all', () => {
-    const { container } = render(<FacilityImage category="HOSPITAL" className="h-10" />);
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('svg')).toBeInTheDocument();
+  it('shows a bundled category photo when the facility has none', () => {
+    const { container } = render(<FacilityImage category="HOSPITAL" alt="Clinic" className="h-10" />);
+    expect(container.querySelector('img').getAttribute('src')).toMatch(/^\/facilities\/.*hospital\.jpg$/);
   });
 
   it('knows every category and has a safe default', () => {
@@ -59,5 +61,22 @@ describe('ScrollToTop', () => {
       </MemoryRouter>
     );
     expect(window.__scrolled).toMatchObject({ top: 0 });
+  });
+});
+
+describe('FormField password toggle', () => {
+  it('shows and hides a password with the eye button, and only on password fields', () => {
+    render(<FormField label="Password" type="password" value="secret" onChange={() => {}} />);
+    const input = screen.getByLabelText('Password');
+    expect(input).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(input).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(input).toHaveAttribute('type', 'password');
+  });
+
+  it('adds no eye button to other fields', () => {
+    render(<FormField label="Name" value="" onChange={() => {}} />);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

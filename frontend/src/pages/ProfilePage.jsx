@@ -7,7 +7,10 @@ import {
   CheckCircle2,
   AlertCircle
 } from 'lucide-react';
+import { FormField } from '../components/common/FormField';
 import { usePageTitle } from '../hooks/usePageTitle';
+
+const ROLE_LABELS = { ROLE_ADMIN: 'Administrator', ROLE_PARKING_MANAGER: 'Facility manager', ROLE_USER: 'Customer' };
 
 export const ProfilePage = () => {
   usePageTitle('My account');
@@ -103,43 +106,16 @@ export const ProfilePage = () => {
           )}
 
           <form onSubmit={handleUpdateProfile} className="space-y-4 text-xs">
-            <div>
-              <label htmlFor="profile-field-1" className="block font-bold text-slate-700 uppercase mb-1">Full Name</label>
-              <input id="profile-field-1"
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
-              />
-            </div>
+            <FormField label="Full name" name="name" required maxLength={100} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+
+            <FormField label="Email address" type="email" disabled value={user?.email || ''} readOnly hint="Your email is your sign-in ID and cannot be changed." />
+
+            <FormField label="Phone number" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 9876543210" />
 
             <div>
-              <label htmlFor="profile-field-2" className="block font-bold text-slate-700 uppercase mb-1">Email Address</label>
-              <input id="profile-field-2"
-                type="email"
-                disabled
-                value={user?.email || ''}
-                className="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-xl font-medium text-slate-500 cursor-not-allowed"
-              />
-              <span className="text-[11px] text-slate-400 mt-1 block">Email is permanently bound to authentication tokens.</span>
-            </div>
-
-            <div>
-              <label htmlFor="profile-field-3" className="block font-bold text-slate-700 uppercase mb-1">Phone Number</label>
-              <input id="profile-field-3"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 9876543210"
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
-              />
-            </div>
-
-            <div>
-              <label className="block font-bold text-slate-700 uppercase mb-1">Role / Permissions</label>
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-blue-700 font-mono text-[11px]">
-                {user?.role}
+              <span className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Account type</span>
+              <div className="px-3 py-2.5 bg-blue-50 border border-blue-100 rounded-xl font-bold text-blue-700 text-sm">
+                {ROLE_LABELS[user?.role] || 'Customer'}
               </div>
             </div>
 
@@ -175,41 +151,11 @@ export const ProfilePage = () => {
           )}
 
           <form onSubmit={handleChangePassword} className="space-y-4 text-xs">
-            <div>
-              <label htmlFor="profile-field-4" className="block font-bold text-slate-700 uppercase mb-1">Current Password</label>
-              <input id="profile-field-4"
-                type="password"
-                required
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
-              />
-            </div>
+            <FormField label="Current password" type="password" required autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} placeholder="••••••••" />
 
-            <div>
-              <label htmlFor="profile-field-5" className="block font-bold text-slate-700 uppercase mb-1">New Password</label>
-              <input id="profile-field-5"
-                type="password"
-                required
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="At least 6 characters"
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
-              />
-            </div>
+            <FormField label="New password" type="password" required autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="8+ characters, letters and numbers" />
 
-            <div>
-              <label htmlFor="profile-field-6" className="block font-bold text-slate-700 uppercase mb-1">Confirm New Password</label>
-              <input id="profile-field-6"
-                type="password"
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
-              />
-            </div>
+            <FormField label="Confirm new password" type="password" required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••" />
 
             <button
               type="submit"

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Logo } from './Logo';
 import { Link } from 'react-router-dom';
 
 export const Footer = () => {
@@ -9,12 +10,7 @@ export const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand info */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
-                P
-              </div>
-              <span className="text-lg font-bold text-white">SmartPark</span>
-            </div>
+            <Logo tone="dark" markClass="w-9 h-9" textClass="text-lg" />
             <p className="text-xs text-slate-400 leading-relaxed">
               Find, Book, and Park Smartly at popular places with real-time slot availability, QR-based contactless gate entry, and transparent pricing.
             </p>

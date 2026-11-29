@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { LogoMark } from '../components/common/Logo';
+import React,{ useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { LogIn, Mail, Lock, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -42,9 +43,7 @@ export const LoginPage = () => {
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-6">
         <div className="text-center">
-          <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black text-2xl flex items-center justify-center mx-auto shadow-lg shadow-blue-500/30" aria-hidden="true">
-            P
-          </div>
+          <LogoMark className="w-14 h-14 mx-auto drop-shadow-lg" />
           <h1 className="mt-4 text-2xl font-extrabold text-slate-900 tracking-tight">Sign in to SmartPark</h1>
           <p className="text-xs text-slate-500 mt-1">Customers, facility managers and administrators all sign in here.</p>
         </div>

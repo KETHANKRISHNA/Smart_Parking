@@ -1,24 +1,34 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
+import { useBackdropClose } from '../../hooks/useBackdropClose';
 
 /** Accessible modal dialog: role="dialog", labelled by its title, closes on Esc / backdrop click, restores focus. */
 export const Modal = ({ title, onClose, children, size = 'max-w-sm' }) => {
   const titleId = useId();
   const panelRef = useRef(null);
+  const backdropProps = useBackdropClose(onClose);
+
+  // Keep the latest onClose in a ref so the effect below runs only on mount/unmount.
+  // Callers pass inline arrows (new identity every render); depending on onClose would
+  // re-run the effect on every keystroke and steal focus back to the first field.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     const previouslyFocused = document.activeElement;
     panelRef.current?.querySelector('input, select, textarea, button:not([data-close])')?.focus();
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && onCloseRef.current();
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
       previouslyFocused?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" {...backdropProps}>
       <div
         ref={panelRef}
         role="dialog"

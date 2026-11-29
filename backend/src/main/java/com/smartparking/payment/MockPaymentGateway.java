@@ -18,7 +18,9 @@ public class MockPaymentGateway implements PaymentGateway {
         String reference = "MOCK-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
         String value = instrument == null ? "" : instrument.replaceAll("\s+", "").toLowerCase(Locale.ROOT);
 
-        if (value.endsWith("0002")) {
+        // Only card-shaped instruments (full number or "card-<last4>") can be the declined test card,
+        // so a UPI mobile number that happens to end in 0002 still succeeds.
+        if (value.endsWith("0002") && value.matches("^(card-)?\\d{4}$|^\\d{13,19}$")) {
             return GatewayResult.declined(reference, "Card declined by issuer (test card)");
         }
         if (value.contains("fail")) {
